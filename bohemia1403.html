@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+<title>Bohemia 1403 — Noble’s Gambit</title>
+<style>
+  :root{
+    --bg:#0e0f12; --panel:#16181d; --ink:#e8e8ea; --muted:#a6a8ad; --accent:#b28d2f;
+    --sig:#c2483e; --wen:#3e87c2; --good:#29a36a; --bad:#d14;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#0c0d10,#111319 40%,#0c0d10);color:var(--ink);
+       font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;}
+  header{position:sticky;top:0;background:rgba(14,15,18,.9);backdrop-filter:blur(6px);
+         border-bottom:1px solid #24262c;z-index:10}
+  .wrap{max-width:920px;margin:0 auto;padding:12px}
+  h1{font-size:20px;margin:0 0 8px;letter-spacing:.3px}
+  .sub{color:var(--muted);font-size:12px}
+  .grid{display:grid;grid-template-columns:1fr;gap:10px}
+  @media(min-width:850px){.grid{grid-template-columns:1.1fr .9fr}}
+  .card{background:var(--panel);border:1px solid #24262c;border-radius:12px;padding:12px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .pill{border:1px solid #2b2e34;border-radius:999px;padding:6px 10px;font-size:12px;color:var(--muted)}
+  .meter{position:relative;height:10px;background:#1e2127;border-radius:999px;overflow:hidden;border:1px solid #2b2e34}
+  .bar{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#6c5b2d,var(--accent));}
+  .stat{display:grid;grid-template-columns:110px 1fr auto;gap:6px;align-items:center;margin:8px 0}
+  .stat label{font-size:13px;color:#cfcfd3}
+  .stat .val{font-size:12px;color:var(--muted)}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:999px;border:1px solid #2b2e34;background:#1a1d23;font-size:12px}
+  .chip b{font-weight:600}
+  .tag{font-size:11px;color:var(--muted)}
+  .title{font-size:16px;font-weight:700;margin-bottom:6px}
+  .event{font-size:15px;line-height:1.5;color:#e5e5ea}
+  .choices{display:grid;gap:8px;margin-top:12px}
+  button.choice{padding:12px;border:1px solid #2b2e34;background:#191c22;color:var(--ink);
+    border-radius:10px;text-align:left;font-size:14px;line-height:1.35}
+  button.choice:active{transform:translateY(1px)}
+  button.choice:hover{border-color:#3a3d45}
+  .small{font-size:12px;color:var(--muted)}
+  .muted{color:var(--muted)}
+  footer{padding:10px 0 18px;color:var(--muted);font-size:12px;text-align:center}
+  .cols{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{padding:10px 12px;border:1px solid #2b2e34;background:#171a20;border-radius:10px;color:#eaeaf0;font-size:13px}
+  .btn:active{transform:translateY(1px)}
+  .log{max-height:240px;overflow:auto;border-top:1px dashed #2b2e34;padding-top:8px;margin-top:8px}
+  .log p{margin:6px 0;color:#c8c9ce;font-size:13px}
+  .good{color:var(--good)} .bad{color:var(--bad)}
+  .sig{color:var(--sig)} .wen{color:var(--wen)}
+  .menu{position:absolute;right:12px;top:10px}
+  details.dropdown{position:relative}
+  details.dropdown>summary{list-style:none;cursor:pointer;padding:8px 10px;border:1px solid #2b2e34;border-radius:10px}
+  details[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
+  .menu-panel{position:absolute;right:0;top:40px;background:#14171d;border:1px solid #2b2e34;border-radius:8px;min-width:230px;z-index:20}
+  .menu-panel button{display:block;width:100%;text-align:left;padding:10px 12px;background:none;border:0;color:#e6e6eb}
+  .menu-panel button:hover{background:#1b1f26}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:#13161b;border:1px solid #2b2e34;padding:10px 14px;border-radius:10px;font-size:13px;color:#d9dae0;opacity:0;transition:opacity .25s}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap row">
+    <div>
+      <h1>Bohemia 1403 — Noble’s Gambit</h1>
+      <div class="sub">Play as a wealthy lord balancing loyalties between <span class="wen">Wenceslaus IV</span> and <span class="sig">Sigismund</span>.</div>
+    </div>
+    <div class="menu">
+      <details class="dropdown">
+        <summary>☰</summary>
+        <div class="menu-panel">
+          <button id="btnSave">Save now</button>
+          <button id="btnLoad">Load</button>
+          <button id="btnReset">New run</button>
+          <button id="btnExport">Export save</button>
+          <button id="btnImport">Import save</button>
+          <button id="btnAbout">About & Tips</button>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <section class="card">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="title">Court & Calendar</div>
+          <div class="cols">
+            <span class="chip"><b>Season</b> <span id="season">Spring</span> 1403</span>
+            <span class="chip"><b>Turn</b> <span id="turn">1</span>/24</span>
+            <span class="chip"><b>Allegiance</b> <span id="lean">Opportunist</span></span>
+          </div>
+        </div>
+        <div class="cols">
+          <span class="chip"><b>Sigismund</b> <span id="sigRel">50</span></span>
+          <span class="chip"><b>Wenceslaus</b> <span id="wenRel">50</span></span>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:6px;gap:14px">
+        <div class="pill">Tip: choices shift stats; hover (press-and-hold) to preview effects.</div>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <div style="flex:1">
+          <div class="stat">
+            <label>Wealth (₿)</label>
+            <div class="meter"><div id="wealthBar" class="bar" style="width:60%"></div></div>
+            <div class="val" id="wealthVal">60</div>
+          </div>
+          <div class="stat">
+            <label>Influence</label>
+            <div class="meter"><div id="infBar" class="bar" style="width:55%"></div></div>
+            <div class="val" id="infVal">55</div>
+          </div>
+          <div class="stat">
+            <label>Troops</label>
+            <div class="meter"><div id="troopBar" class="bar" style="width:40%"></div></div>
+            <div class="val" id="troopVal">40</div>
+          </div>
+          <div class="stat">
+            <label>Piety</label>
+            <div class="meter"><div id="pietyBar" class="bar" style="width:45%"></div></div>
+            <div class="val" id="pietyVal">45</div>
+          </div>
+          <div class="stat">
+            <label>Legitimacy</label>
+            <div class="meter"><div id="legBar" class="bar" style="width:50%"></div></div>
+            <div class="val" id="legVal">50</div>
+          </div>
+        </div>
+        <div style="flex:1">
+          <div class="title">Factions</div>
+          <div class="cols" id="factions">
+            <span class="chip"><b>Nobility</b> <span id="facNob">50</span></span>
+            <span class="chip"><b>Burghers</b> <span id="facBur">50</span></span>
+            <span class="chip"><b>Clergy</b> <span id="facCler">50</span></span>
+            <span class="chip"><b>Peasantry</b> <span id="facPeas">50</span></span>
+          </div>
+          <div class="title" style="margin-top:10px">Key Holdings</div>
+          <div class="cols">
+            <span class="chip"><b>Prague</b> <span id="cityPrg">Stable</span></span>
+            <span class="chip"><b>Kutná Hora</b> <span id="cityKh">Silver</span></span>
+            <span class="chip"><b>Pilsen</b> <span id="cityPlz">Brew</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="title">Council Chamber</div>
+      <div class="event" id="eventText">
+        Your steward bows. “My lord, the year is 1403. The realm is fraught: Hus’s sermons stir consciences, kings quarrel, silver buys swords. How shall we proceed?”
+      </div>
+      <div class="choices" id="choices"></div>
+
+      <div class="log" id="log"></div>
+    </section>
+  </div>
+
+  <footer>
+    Bohemia 1403 — a tiny historical sim. Autosaves every turn. Aim to end 1404 with wealth, troops, and legitimacy intact.
+  </footer>
+</main>
+
+<div class="toast" id="toast">Saved.</div>
+
+<script>
+(()=>{
+
+const game = {
+  turn:1, maxTurns:24, // Spring 1403 .. Winter 1404 (6 seasons x 4? we'll do 24 monthly-ish turns)
+  seasonIndex:0,
+  seasons:["Spring","Early Summer","Late Summer","Autumn","Early Winter","Deep Winter"],
+  rngSeed: Date.now() % 2147483647,
+  stats:{
+    wealth:60, influence:55, troops:40, piety:45, legitimacy:50,
+    sig:50, wen:50,
+    fac:{ nob:50, bur:50, cler:50, peas:50 },
+    cities:{ prg:"Stable", kh:"Silver", plz:"Brew" }
+  },
+  flags:{ tutorial:true, crisis:false, chosenLean:"Opportunist" },
+  deck:[/* events filled below */],
+  graveyard:[]
+};
+
+function rand(){
+  // xorshift-ish deterministic RNG for stable runs across sessions
+  let x = game.rngSeed;
+  x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+  game.rngSeed = x >>> 0;
+  return (game.rngSeed % 1000)/1000;
+}
+function pick(arr){ return arr[Math.floor(rand()*arr.length)] }
+
+function clamp(n,min=0,max=100){ return n<min?min:n>max?max:n }
+
+function applyDelta(delta, note=""){
+  const s = game.stats;
+  const f = s.fac;
+  if(delta.wealth) s.wealth = clamp(s.wealth + delta.wealth);
+  if(delta.influence) s.influence = clamp(s.influence + delta.influence);
+  if(delta.troops) s.troops = clamp(s.troops + delta.troops);
+  if(delta.piety) s.piety = clamp(s.piety + delta.piety);
+  if(delta.legitimacy) s.legitimacy = clamp(s.legitimacy + delta.legitimacy);
+  if(delta.sig) s.sig = clamp(s.sig + delta.sig);
+  if(delta.wen) s.wen = clamp(s.wen + delta.wen);
+  if(delta.fac){
+    if(delta.fac.nob) f.nob = clamp(f.nob + delta.fac.nob);
+    if(delta.fac.bur) f.bur = clamp(f.bur + delta.fac.bur);
+    if(delta.fac.cler) f.cler = clamp(f.cler + delta.fac.cler);
+    if(delta.fac.peas) f.peas = clamp(f.peas + delta.fac.peas);
+  }
+  if(delta.cities){
+    const c = s.cities;
+    if(delta.cities.prg) c.prg = delta.cities.prg;
+    if(delta.cities.kh) c.kh = delta.cities.kh;
+    if(delta.cities.plz) c.plz = delta.cities.plz;
+  }
+  if(note) addLog(note);
+  updateUI();
+}
+
+function leaning(){
+  const d = game.stats.sig - game.stats.wen;
+  if(Math.abs(d) < 8) return "Opportunist";
+  return d>0 ? "Pro-Sigismund" : "Pro-Wenceslaus";
+}
+
+function addLog(text){
+  const log = document.getElementById("log");
+  const p = document.createElement("p");
+  p.innerHTML = text;
+  log.prepend(p);
+}
+
+function toast(msg="Saved."){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 1200);
+}
+
+function endCheck(){
+  const s = game.stats;
+  if(s.wealth<=0) return "Bankrupt: Your creditors seize estates.";
+  if(s.troops<=0) return "Defenseless: Bandits and rivals carve you up.";
+  if(s.legitimacy<=0) return "Disgraced: Decrees ignored; your rule collapses.";
+  if(game.turn>game.maxTurns){
+    const score = Math.round( (s.wealth + s.troops + s.legitimacy + s.influence)/4 );
+    let flavor = "You thread the needle, ending 1404 with your banner still flying.";
+    if(score>=75) flavor = "A master of masks: you exit 1404 richer, feared, and—begrudgingly—respected.";
+    else if(score<=45) flavor = "You survive, but history remembers you as a minor lord of missed chances.";
+    return `Dynasty Score ${score}/100 — ${flavor}`;
+  }
+  return null;
+}
+
+function nextTurn(){
+  game.turn++;
+  if(game.turn%4===1) game.seasonIndex = (game.seasonIndex+1)%game.seasons.length; // rough cadence
+  const endMsg = endCheck();
+  if(endMsg){
+    showEvent({
+      title:"End of Campaign",
+      text:endMsg,
+      choices:[
+        {text:"Start a new run", apply:()=>{reset(true)}},
+        {text:"Review your ledger (continue freeplay 2 turns)", apply:()=>{
+          game.maxTurns += 2; addLog("<span class='muted'>Freeplay extended.</span>");
+        }}
+      ]
+    });
+    autosave();
+    return;
+  }
+  drawEvent();
+  autosave();
+}
+
+function updateUI(){
+  const s = game.stats;
+  const set = (id,v)=>document.getElementById(id).textContent = v;
+  set("turn", game.turn);
+  set("season", game.seasons[game.seasonIndex]);
+  set("lean", game.flags.chosenLean = leaning());
+  set("sigRel", s.sig);
+  set("wenRel", s.wen);
+  // meters
+  const setBar=(id,val)=>document.getElementById(id).style.width = clamp(val,0,100)+"%";
+  setBar("wealthBar", s.wealth); set("wealthVal", s.wealth);
+  setBar("infBar", s.influence); set("infVal", s.influence);
+  setBar("troopBar", s.troops); set("troopVal", s.troops);
+  setBar("pietyBar", s.piety); set("pietyVal", s.piety);
+  setBar("legBar", s.legitimacy); set("legVal", s.legitimacy);
+  set("facNob", s.fac.nob); set("facBur", s.fac.bur);
+  set("facCler", s.fac.cler); set("facPeas", s.fac.peas);
+  set("cityPrg", s.cities.prg); set("cityKh", s.cities.kh); set("cityPlz", s.cities.plz);
+}
+
+function showEvent(ev){
+  document.getElementById("eventText").innerHTML = `<div class="title">${ev.title}</div>${ev.text}`;
+  const cont = document.getElementById("choices");
+  cont.innerHTML = "";
+  ev.choices.forEach(choice=>{
+    const btn = document.createElement("button");
+    btn.className="choice";
+    btn.textContent = choice.text;
+    if(choice.preview){
+      btn.title = choice.preview;
+    }
+    btn.addEventListener("click", ()=>{
+      if(choice.apply) choice.apply();
+      if(choice.delta) applyDelta(choice.delta, choice.log || "");
+      nextTurn();
+    });
+    cont.appendChild(btn);
+  });
+}
+
+function crisisRoll(){
+  // periodic chance of larger swings
+  const r = rand();
+  if(r<0.12){
+    game.flags.crisis = true;
+    addLog("<span class='bad'>Crisis ripples through your lands.</span>");
+  }else{
+    game.flags.crisis = false;
+  }
+}
+
+function drawEvent(){
+  crisisRoll();
+  // pull an event respecting soft conditions
+  const pool = game.deck.filter(e=>{
+    if(e.once && e._done) return false;
+    if(e.req) return e.req(game);
+    return true;
+  });
+  const ev = pool.length? pick(pool) : pick(game.deck);
+  ev._done = true;
+  // scale effects if crisis
+  const scaleDelta = (d)=>{
+    if(!game.flags.crisis || !d) return d;
+    const k = 1.4;
+    const dd = JSON.parse(JSON.stringify(d));
+    ["wealth","influence","troops","piety","legitimacy","sig","wen"].forEach(kv=>{
+      if(typeof dd[kv]==="number") dd[kv] = Math.round(dd[kv]*k);
+    });
+    if(dd.fac){
+      ["nob","bur","cler","peas"].forEach(kv=>{
+        if(typeof dd.fac[kv]==="number") dd.fac[kv] = Math.round(dd.fac[kv]*k);
+      });
+    }
+    return dd;
+  };
+
+  showEvent({
+    title: ev.title,
+    text: ev.text(game),
+    choices: ev.choices.map(c=>({
+      text: c.text,
+      delta: scaleDelta(typeof c.delta==="function"? c.delta(game): c.delta),
+      log: c.log,
+      preview: c.preview
+    }))
+  });
+}
+
+// ----------------------- Events Deck -------------------------
+const D = game.deck;
+
+D.push({
+  title:"Silver from Kutná Hora",
+  once:false,
+  text:(g)=>`Merchants report a fine haul from the mines at <b>Kutná Hora</b>. Both courts eye your coffers.`,
+  choices:[
+    { text:"Send a generous levy to Sigismund.",
+      delta:{ wealth:-8, sig:+8, wen:-3, legitimacy:+2, fac:{nob:+2, bur:-2} },
+      preview:"Wealth −8, Sig +8, Wen −3, Leg +2, Nob +2, Bur −2",
+      log:"You send stout chests eastward. <span class='sig'>Sigismund</span> approves."
+    },
+    { text:"Fund Wenceslaus’s Prague pageantry.",
+      delta:{ wealth:-8, wen:+8, sig:-3, legitimacy:+1, fac:{bur:+2, cler:+1} },
+      preview:"Wealth −8, Wen +8, Sig −3, Leg +1, Bur +2, Cler +1",
+      log:"Prague dazzles; <span class='wen'>Wenceslaus</span> drinks to your health."
+    },
+    { text:"Keep profits quietly (dividend to vassals).",
+      delta:{ wealth:+6, influence:+2, legitimacy:-2, fac:{nob:+1, peas:-2} },
+      preview:"Wealth +6, Inf +2, Leg −2, Nob +1, Peas −2",
+      log:"Your ledgers swell; whispers do too."
+    }
+  ]
+});
+
+D.push({
+  title:"Hussite Murmurings",
+  req:(g)=>g.stats.piety<=70,
+  text:(g)=>`Preachers stir debate on reform and conscience. Clergy look to you to keep order.`,
+  choices:[
+    { text:"Endorse the sermons cautiously.",
+      delta:{ piety:+3, legitimacy:+2, fac:{peas:+3, cler:-4, bur:+2} },
+      preview:"Piety +3, Leg +2, Peas +3, Cler −4, Bur +2",
+      log:"Your chapel hosts eloquent disputations; villagers listen wide-eyed."
+    },
+    { text:"Back the bishops; suppress unrest.",
+      delta:{ piety:+1, troops:+3, legitimacy:+1, fac:{cler:+5, peas:-3} },
+      preview:"Piety +1, Troops +3, Leg +1, Cler +5, Peas −3",
+      log:"Processions pacify the streets—steel does the rest."
+    },
+    { text:"Stay above the fray; tax both sides.",
+      delta:{ wealth:+5, legitimacy:-3, fac:{bur:+2, peas:-2, cler:-2} },
+      preview:"Wealth +5, Leg −3, Bur +2, Peas −2, Cler −2",
+      log:"Neutrality pays; piety papers wrinkle."
+    }
+  ]
+});
+
+D.push({
+  title:"Border Raiders",
+  text:(g)=>`Mercenaries prowl your marches. Villages ask for garrisons; captains ask for pay.`,
+  choices:[
+    { text:"Hire more men-at-arms.",
+      delta:{ troops:+8, wealth:-7, influence:+2, fac:{peas:+2, nob:+2} },
+      preview:"Troops +8, Wealth −7, Inf +2, Peas +2, Nob +2",
+      log:"Banners multiply; raids thin."
+    },
+    { text:"Fortify roads; levy tolls.",
+      delta:{ wealth:+3, legitimacy:+1, fac:{bur:+2, peas:-1}, influence:+1 },
+      preview:"Wealth +3, Leg +1, Bur +2, Peas −1, Inf +1",
+      log:"Timber towers rise; merchants approve the safer miles."
+    },
+    { text:"Appeal to a king for patrols (who?).",
+      choicesAlt:true,
+      delta:null,
+      log:"",
+      preview:"Pick a patron"
+    }
+  ]
+});
+
+D.push({
+  title:"Royal Appeal — Choose Patron",
+  req:(g)=>false, // used via transform in pre-processing
+  text:(g)=>`You draft letters for aid. Which seal to affix?`,
+  choices:[
+    { text:"Seek Sigismund’s horsemen.",
+      delta:{ sig:+6, wen:-3, troops:+5, legitimacy:+1, wealth:-3 },
+      preview:"Sig +6, Wen −3, Troops +5, Leg +1, Wealth −3",
+      log:"Red wax, bold relief. Riders arrive with ruthless efficiency."
+    },
+    { text:"Seek Wenceslaus’s city guard.",
+      delta:{ wen:+6, sig:-3, troops:+3, legitimacy:+2, wealth:-2 },
+      preview:"Wen +6, Sig −3, Troops +3, Leg +2, Wealth −2",
+      log:"Blue seal borne to Prague. Halberds glint under bannered gates."
+    }
+  ]
+});
+
+D.push({
+  title:"Pilsen Brewers’ Guild",
+  text:(g)=>`The brewers propose a festival to attract trade. Clergy frown at excess.`,
+  choices:[
+    { text:"Sponsor lavishly (and tax).",
+      delta:{ wealth:+6, influence:+2, fac:{bur:+4, cler:-3, peas:+1}, legitimacy:+1 },
+      preview:"Wealth +6, Inf +2, Bur +4, Cler −3, Peas +1, Leg +1",
+      log:"Casks roll; coins ring."
+    },
+    { text:"Temper the revels; donate to churches.",
+      delta:{ piety:+4, legitimacy:+2, fac:{cler:+4, bur:-2}, wealth:-3 },
+      preview:"Piety +4, Leg +2, Cler +4, Bur −2, Wealth −3",
+      log:"Bells answer the taverns; order holds."
+    },
+    { text:"Ban the festival; enforce sobriety.",
+      delta:{ piety:+2, wealth:-1, influence:-2, fac:{peas:-3, bur:-4, cler:+2} },
+      preview:"Piety +2, Wealth −1, Inf −2, Peas −3, Bur −4, Cler +2",
+      log:"Dry streets, drier ledgers."
+    }
+  ]
+});
+
+D.push({
+  title:"Prague Factions Court You",
+  text:(g)=>`Nobles seek hunting rights; burghers want tariffs eased; peasants beg seed grain; abbots ask endowments.`,
+  choices:[
+    { text:"Favor Nobility (feasts and falcons).",
+      delta:{ influence:+3, fac:{nob:+6, peas:-2, bur:-1}, legitimacy:+1, wealth:-3 },
+      preview:"Inf +3, Nob +6, Peas −2, Bur −1, Leg +1, Wealth −3",
+      log:"Antlers and alliances decorate your hall."
+    },
+    { text:"Favor Burghers (lower tolls).",
+      delta:{ wealth:+6, fac:{bur:+6, nob:-2, peas:+1}, legitimacy:+1 },
+      preview:"Wealth +6, Bur +6, Nob −2, Peas +1, Leg +1",
+      log:"Ledgers smile; lords grumble."
+    },
+    { text:"Favor Peasantry (seed & plow).",
+      delta:{ troops:+1, fac:{peas:+7, nob:-2, bur:-1}, legitimacy:+2, wealth:-4 },
+      preview:"Troops +1, Peas +7, Nob −2, Bur −1, Leg +2, Wealth −4",
+      log:"Furrows straighten; prayers whispered for your name."
+    }
+  ]
+});
+
+D.push({
+  title:"Courtly Oscillation",
+  text:(g)=>`Your envoy reports: both courts wonder where you truly stand.`,
+  choices:[
+    { text:"Publicly toast Sigismund.",
+      delta:{ sig:+7, wen:-5, legitimacy:+1, fac:{nob:+2}, influence:+1 },
+      preview:"Sig +7, Wen −5, Leg +1, Nob +2, Inf +1",
+      log:"Wine, war-talk, and a red-sealed understanding."
+    },
+    { text:"Publicly toast Wenceslaus.",
+      delta:{ wen:+7, sig:-5, legitimacy:+1, fac:{bur:+2}, influence:+1 },
+      preview:"Wen +7, Sig −5, Leg +1, Bur +2, Inf +1",
+      log:"Lutes, lanterns, and a blue-ribbon promise."
+    },
+    { text:"Toast both; pledge ‘peace’.",
+      delta:{ legitimacy:+2, influence:+1, sig:-1, wen:-1, fac:{nob:+1, bur:+1, peas:+1, cler:+1} },
+      preview:"Leg +2, Inf +1, Sig −1, Wen −1, +1 to all factions",
+      log:"A dance of words; applause mixed with suspicion."
+    }
+  ]
+});
+
+D.push({
+  title:"Famine Pockets",
+  text:(g)=>`Thin harvest in your western demesne. Grain prices spike; unrest simmers.`,
+  choices:[
+    { text:"Open granaries (relief).",
+      delta:{ wealth:-6, legitimacy:+3, fac:{peas:+6, cler:+2} },
+      preview:"Wealth −6, Leg +3, Peas +6, Cler +2",
+      log:"Hunger abates; hymns for your mercy."
+    },
+    { text:"Buy cheap abroad; resell fairly.",
+      delta:{ wealth:+2, legitimacy:+2, fac:{bur:+3, peas:+3} },
+      preview:"Wealth +2, Leg +2, Bur +3, Peas +3",
+      log:"Caravans rattle in; granaries refill."
+    },
+    { text:"Exploit scarcity; hoard for profit.",
+      delta:{ wealth:+8, legitimacy:-6, fac:{peas:-6, bur:+2} },
+      preview:"Wealth +8, Leg −6, Peas −6, Bur +2",
+      log:"Your vaults fatten; your name sours."
+    }
+  ]
+});
+
+D.push({
+  title:"Mercenary Contract",
+  text:(g)=>`A free company offers its blades for coin—or for plunder “rights.”`,
+  choices:[
+    { text:"Hire with strict codes.",
+      delta:{ troops:+7, wealth:-6, legitimacy:+1, fac:{peas:+1}, influence:+2 },
+      preview:"Troops +7, Wealth −6, Leg +1, Peas +1, Inf +2",
+      log:"Contracts signed, pillage curbed (for now)."
+    },
+    { text:"Hire and wink at pillage.",
+      delta:{ troops:+9, wealth:-4, legitimacy:-5, fac:{peas:-5, bur:-2} },
+      preview:"Troops +9, Wealth −4, Leg −5, Peas −5, Bur −2",
+      log:"Smoldering barns buy you battlefield muscle."
+    },
+    { text:"Decline; rely on levies.",
+      delta:{ troops:+2, wealth:+1, influence:-2, fac:{nob:+2, peas:-1} },
+      preview:"Troops +2, Wealth +1, Inf −2, Nob +2, Peas −1",
+      log:"Standards thin, but pride stands taller."
+    }
+  ]
+});
+
+D.push({
+  title:"Royal Envoys Demand Oath",
+  req:(g)=>g.stats.sig>=65 || g.stats.wen>=65,
+  text:(g)=>`A gilded parchment: swear firmer fealty—<span class='sig'>Sigismund</span> or <span class='wen'>Wenceslaus</span>?`,
+  choices:[
+    { text:"Bind to Sigismund (for now).",
+      delta:{ sig:+10, wen:-8, legitimacy:+2, wealth:+1, fac:{nob:+3} },
+      preview:"Sig +10, Wen −8, Leg +2, Wealth +1, Nob +3",
+      log:"Sanguine wax, sharper path."
+    },
+    { text:"Bind to Wenceslaus (for now).",
+      delta:{ wen:+10, sig:-8, legitimacy:+2, wealth:+1, fac:{bur:+3} },
+      preview:"Wen +10, Sig −8, Leg +2, Wealth +1, Bur +3",
+      log:"Azure seal, softer wine—still dangerous."
+    },
+    { text:"Delay; send gifts instead.",
+      delta:{ wealth:-5, legitimacy:-1, influence:+2, sig:-1, wen:-1 },
+      preview:"Wealth −5, Leg −1, Inf +2, Sig −1, Wen −1",
+      log:"Gold buys time; time buys risk."
+    }
+  ]
+});
+
+D.push({
+  title:"Council of Abbots",
+  text:(g)=>`Monasteries propose copying scripture and chronicles in your honor.`,
+  choices:[
+    { text:"Fund scriptoria.",
+      delta:{ piety:+6, legitimacy:+2, wealth:-4, fac:{cler:+5} },
+      preview:"Piety +6, Leg +2, Wealth −4, Cler +5",
+      log:"Ink flows; your name in illuminated margins."
+    },
+    { text:"Commission worldly annals (your feats).",
+      delta:{ influence:+5, legitimacy:+3, wealth:-5, fac:{cler:-1} },
+      preview:"Inf +5, Leg +3, Wealth −5, Cler −1",
+      log:"Scribes immortalize your banners and bargains."
+    },
+    { text:"Decline politely.",
+      delta:{ influence:-1, piety:-1, fac:{cler:-2} },
+      preview:"Inf −1, Piety −1, Cler −2",
+      log:"Monks bow; quills return to silence."
+    }
+  ]
+});
+
+D.push({
+  title:"Mint Debasement Rumor",
+  text:(g)=>`Whispers say someone’s clipping coins. Fingers point everywhere—perhaps even at you.`,
+  choices:[
+    { text:"Public audit of your mint.",
+      delta:{ legitimacy:+3, wealth:-2, fac:{bur:+3, peas:+2} },
+      preview:"Leg +3, Wealth −2, Bur +3, Peas +2",
+      log:"Scales balance; trust weighs heavier."
+    },
+    { text:"Quietly profit before cleanup.",
+      delta:{ wealth:+6, legitimacy:-4, fac:{bur:-3} },
+      preview:"Wealth +6, Leg −4, Bur −3",
+      log:"For a season, your coffers shine too brightly."
+    },
+    { text:"Blame rivals; inflame court gossip.",
+      delta:{ influence:+3, legitimacy:-2, sig:+1, wen:+1 },
+      preview:"Inf +3, Leg −2, Sig +1, Wen +1",
+      log:"Tongues wag; your name slips through smoke."
+    }
+  ]
+});
+
+D.push({
+  title:"Battle on the Horizon",
+  req:(g)=>g.stats.troops>=55,
+  text:(g)=>`A clash looms nearby. Pledge men to tilt the scales—and favor.`,
+  choices:[
+    { text:"Send knights to Sigismund.",
+      delta:{ troops:-6, sig:+8, influence:+2, legitimacy:+1, fac:{nob:+3} },
+      preview:"Troops −6, Sig +8, Inf +2, Leg +1, Nob +3",
+      log:"Hooves drum east; victory rumors return before the riders."
+    },
+    { text:"Send crossbowmen to Wenceslaus.",
+      delta:{ troops:-5, wen:+8, influence:+2, legitimacy:+1, fac:{bur:+2} },
+      preview:"Troops −5, Wen +8, Inf +2, Leg +1, Bur +2",
+      log:"Bolts sing blueward; your seal travels with them."
+    },
+    { text:"Hold troops in reserve.",
+      delta:{ troops:+1, legitimacy:-1, influence:-1 },
+      preview:"Troops +1, Leg −1, Inf −1",
+      log:"Patience is also a strategy—though less admired."
+    }
+  ]
+});
+
+// Transform “Border Raiders” choice 3 into the patron event dynamically
+const original = D[2];
+original.choices[2].apply = ()=>{
+  showEvent(D[3]); // patron event
+};
+
+// ----------------------- Persistence -------------------------
+const SAVE_KEY = "bohemia1403_save_v1";
+
+function autosave(){ localStorage.setItem(SAVE_KEY, JSON.stringify(game)); }
+function tryLoad(){
+  const raw = localStorage.getItem(SAVE_KEY);
+  if(!raw) return false;
+  try{
+    const g = JSON.parse(raw);
+    Object.assign(game, g);
+    updateUI();
+    return true;
+  }catch(e){ return false; }
+}
+function reset(keepSeed=false){
+  const seed = keepSeed? game.rngSeed : (Date.now()%2147483647);
+  Object.assign(game, {
+    turn:1, maxTurns:24, seasonIndex:0, seasons:game.seasons,
+    rngSeed:seed,
+    stats:{ wealth:60, influence:55, troops:40, piety:45, legitimacy:50, sig:50, wen:50,
+      fac:{nob:50, bur:50, cler:50, peas:50}, cities:{prg:"Stable", kh:"Silver", plz:"Brew"} },
+    flags:{ tutorial:true, crisis:false, chosenLean:"Opportunist" }
+  });
+  // clear one-time flags
+  game.deck.forEach(e=>delete e._done);
+  updateUI();
+  document.getElementById("log").innerHTML="";
+  showIntro();
+  autosave();
+}
+
+function exportSave(){
+  const blob = new Blob([JSON.stringify(game,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "bohemia1403_save.json"; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 500);
+}
+function importSave(){
+  const inp = document.createElement("input");
+  inp.type="file"; inp.accept=".json,application/json";
+  inp.onchange=(e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const fr = new FileReader();
+    fr.onload=()=>{
+      try{
+        const data = JSON.parse(fr.result);
+        Object.assign(game, data);
+        updateUI(); drawEvent(); autosave(); toast("Save imported.");
+      }catch(err){ toast("Import failed."); }
+    };
+    fr.readAsText(file);
+  };
+  inp.click();
+}
+
+// ----------------------- Intro / First Event -------------------------
+function showIntro(){
+  showEvent({
+    title:"Your House, Your Game",
+    text:`You are a wealthy Bohemian lord in <b>1403</b>. Two kings tug the realm in opposite directions.
+          Your goal: keep <b>Wealth</b>, <b>Troops</b>, and <b>Legitimacy</b> healthy as you play both sides.
+          Factions—<i>Nobility, Burghers, Clergy, Peasantry</i>—remember what you do.
+          Reach the end of 1404 with your power intact.`,
+    choices:[
+      { text:"Begin the gambit", apply:()=>drawEvent(), log:"A new game begins." },
+      { text:"Start tough (crisis odds doubled)", apply:()=>{ game.flags.crisis=true; drawEvent(); }, log:"You invite chaos." }
+    ]
+  });
+}
+
+// ----------------------- Wiring -------------------------
+document.getElementById("btnSave").onclick=()=>{ autosave(); toast(); };
+document.getElementById("btnLoad").onclick=()=>{ if(tryLoad()){ drawEvent(); toast("Loaded."); } else toast("No save found."); };
+document.getElementById("btnReset").onclick=()=>{ reset(); toast("New run."); };
+document.getElementById("btnExport").onclick=exportSave;
+document.getElementById("btnImport").onclick=importSave;
+document.getElementById("btnAbout").onclick=()=>alert(
+`Bohemia 1403 — Noble’s Gambit
+• Single-file; works offline; autosaves.
+• Choices shift stats, factions, and royal favor.
+• Survive through Winter 1404 for a dynasty score.
+Tips:
+• Don't let Wealth, Troops, or Legitimacy hit 0.
+• You can lean toward either king—or play both—just watch reputation whiplash.
+• Crisis turns (random) amplify outcomes—good or bad.`
+);
+
+// Boot
+if(!tryLoad()){ updateUI(); showIntro(); } else { updateUI(); drawEvent(); }
+
+})();
+</script>
+</body>
+</html>
